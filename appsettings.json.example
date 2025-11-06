@@ -1,0 +1,22 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+
+  "Authentication":{
+    "GitHub": {
+      "ClientId": "<YOUR_CLIENTID_HERE>",
+      "ClientSecret": "<YOUR_CLIENTSECRET_HERE>",
+      "CallbackPath": "/signin-github",
+      "AuthorizationEndpoint": "https://github.com/login/oauth/authorize",
+      "TokenEndpoint": "https://github.com/login/oauth/access_token",
+      "UserInformationEndpoint": " https://api.github.com/user",
+      "UserReposEndpoint": "https://api.github.com/user/repos"
+
+    }
+  }
+}

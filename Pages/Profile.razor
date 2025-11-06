@@ -1,0 +1,78 @@
+@page "/profile"
+
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IHttpContextAccessor HttpContextAccessor
+@inject IConfiguration Configuration
+@using System.Security.Claims
+@using System.Net.Http.Headers
+@using System.Text.Json
+@using Microsoft.AspNetCore.Authentication
+
+<h3>GitHub Profile</h3>
+
+@if (user?.Identity?.IsAuthenticated == true)
+{
+    <div class="profile">
+        <img src="@user.FindFirst("urn:github:avatar_url")?.Value" class="avatar" />
+        <p><strong>Name:</strong> @user.FindFirst("urn:github:name")?.Value</p>
+        <p><strong>Login:</strong> @user.FindFirst("urn:github:login")?.Value</p>
+        <p><strong>Profile:</strong> <a href="@user.FindFirst("urn:github:url")?.Value" target="_blank">GitHub</a></p>
+
+        <h4>Claims:</h4>
+        <ul>
+        @foreach (var claim in user.Claims)
+        {
+            <li>@claim.Type: @claim.Value</li>
+        }
+
+        @if (repos != null)
+        {
+            <h4>Your Repositories:</h4>
+            <ul>
+            @foreach (var repo in repos)
+            {
+                <li><a href="@repo.html_url" target="_blank">@repo.name</a></li>
+            }
+            </ul>
+        }
+        </ul>
+    </div>
+}
+else
+{
+    <p>You are not logged in</p>
+}
+@code {
+    private ClaimsPrincipal? user;
+    private List<Repo>? repos;
+
+    public class Repo
+    {
+        public string? name { get; set; }
+        public string? html_url { get; set; }
+    }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        user = authState.User;
+
+        if (user?.Identity?.IsAuthenticated == true)
+        {
+            var accessToken = await HttpContextAccessor.HttpContext.GetTokenAsync("access_token");
+
+            var client = new HttpClient();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("BlazorGitHubDashboard");
+            var endpoint = Configuration["Authentication:GitHub:UserReposEndpoint"];
+
+
+            //var response = await client.GetAsync("https://api.github.com/user/repos");
+            var response = await client.GetAsync(endpoint);
+            var json = await response.Content.ReadAsStringAsync();
+
+            repos = JsonSerializer.Deserialize<List<Repo>>(json);
+        }
+    }
+}

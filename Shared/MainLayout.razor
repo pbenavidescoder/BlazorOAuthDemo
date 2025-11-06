@@ -1,0 +1,50 @@
+﻿@using System.Security.Claims
+@inherits LayoutComponentBase
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>BlazorGitHubDashboard</PageTitle>
+
+<div class="page">
+    <div class="sidebar">
+  
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+        @if (user?.Identity?.IsAuthenticated == true)
+        {
+            @if (user.IsInRole("Admin"))
+            {
+                <NavLink href="/admin" class="nav-link">Admin Panel</NavLink>
+            }
+
+            <div class="user-info">
+                <a>Welcome, @user.FindFirst("urn:github:name")?.Value</a>    
+            </div>
+            <div>
+                <a href="/logout" class="nav-link">Logout</a>            
+            </div>
+        }
+        
+        @if (user?.Identity?.IsAuthenticated == false)
+            {
+                <a href="/login">Login with GitHub</a>
+            }
+            <a href="https://docs.microsoft.com/aspnet/" target="_blank">About</a>
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+@code{
+    private ClaimsPrincipal? user;
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        user = authState.User;
+    }
+}
